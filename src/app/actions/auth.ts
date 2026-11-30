@@ -35,10 +35,14 @@ export async function signUpAction(formData: FormData) {
   if (!parsed.success) redirect("/signup?error=invalid_input");
 
   const supabase = await createClient();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { full_name: parsed.data.fullName } },
+    options: {
+      data: { full_name: parsed.data.fullName },
+      emailRedirectTo: appUrl ? `${appUrl.replace(/\\/$/, "")}/auth/callback` : undefined,
+    },
   });
 
   if (error) redirect("/signup?error=signup_failed");

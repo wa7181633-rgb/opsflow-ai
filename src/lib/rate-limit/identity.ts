@@ -34,7 +34,7 @@ type MembershipQuery = {
   };
 };
 
-type OrganizationIdentityClient = {
+export type OrganizationIdentityClient = {
   auth: {
     getUser(): Promise<{
       data: { user: { id: string } | null };

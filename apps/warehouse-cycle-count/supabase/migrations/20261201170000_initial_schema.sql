@@ -321,10 +321,31 @@ as $$
   )
 $$;
 
+create or replace function warehouse.has_organization_role(allowed_roles warehouse.app_role[])
+returns boolean
+language sql
+stable
+security definer
+set search_path = warehouse, public
+as $
+  select exists (
+    select 1
+    from warehouse.user_warehouse_access a
+    join warehouse.profiles p on p.user_id = a.user_id
+    where a.user_id = auth.uid()
+      and p.organization_id = warehouse.current_organization_id()
+      and p.is_active = true
+      and a.role = any(allowed_roles)
+  )
+$;
+
 revoke all on function warehouse.current_organization_id() from public;
 revoke all on function warehouse.has_warehouse_role(uuid, warehouse.app_role[]) from public;
 grant execute on function warehouse.current_organization_id() to authenticated;
 grant execute on function warehouse.has_warehouse_role(uuid, warehouse.app_role[]) to authenticated;
+revoke all on function warehouse.has_organization_role(warehouse.app_role[]) from public;
+grant execute on function warehouse.has_organization_role(warehouse.app_role[]) to authenticated;
+grant usage, select on all sequences in schema warehouse to authenticated;
 
 do $$
 declare t text;
@@ -344,12 +365,12 @@ end $$;
 create policy profiles_read_self_or_org_admin on warehouse.profiles
 for select to authenticated
 using (user_id = auth.uid() or (organization_id = warehouse.current_organization_id()
-  and exists (select 1 from warehouse.user_warehouse_access a where a.user_id = auth.uid() and a.role in ('admin','warehouse_manager'))));
+  and warehouse.has_organization_role(array['admin','warehouse_manager']::warehouse.app_role[])));
 
 create policy profiles_update_admin on warehouse.profiles
 for update to authenticated
 using (organization_id = warehouse.current_organization_id()
-  and exists (select 1 from warehouse.user_warehouse_access a where a.user_id = auth.uid() and a.role = 'admin'))
+  and warehouse.has_organization_role(array['admin']::warehouse.app_role[]))
 with check (organization_id = warehouse.current_organization_id());
 
 create policy warehouses_org_access on warehouse.warehouses
@@ -364,7 +385,7 @@ with check (organization_id = warehouse.current_organization_id() and warehouse.
 
 create policy access_read_self_or_admin on warehouse.user_warehouse_access
 for select to authenticated
-using (user_id = auth.uid() or exists (select 1 from warehouse.user_warehouse_access x where x.user_id = auth.uid() and x.role = 'admin'));
+using (user_id = auth.uid() or warehouse.has_organization_role(array['admin']::warehouse.app_role[]));
 
 create policy access_manage_admin on warehouse.user_warehouse_access
 for all to authenticated

@@ -24,4 +24,4 @@ Before using the Supabase Data API, expose the `warehouse` schema in Supabase AP
 
 ## Development status
 
-Milestone 2 scaffold and initial schema are under development. Migration is committed to GitHub but is not automatically applied to the database. Review and apply it to the dedicated project only after validating the SQL and RLS policies.
+Milestone 2 database foundation is applied to the dedicated Supabase project. The initial schema and organization-RLS hardening migrations are committed in this repository. Verification confirmed 20 tables, RLS enabled on all 20 tables, and 22 policies. The application UI, authentication onboarding, import workflow, and end-to-end scanner tests are not implemented yet.

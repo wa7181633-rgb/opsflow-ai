@@ -1,13 +1,44 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { resolveIpScope } from "@/lib/rate-limit/identity";
+import { enforceRateLimit } from "@/lib/rate-limit/service";
+import { logRateLimitExceeded } from "@/lib/rate-limit/http";
 
 const credentialsSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(8).max(128),
 });
+
+async function enforceAuthIpLimit(returnPath: "/login" | "/signup") {
+  try {
+    const scope = resolveIpScope(await headers());
+    const decision = await enforceRateLimit(createAdminClient(), scope, "auth");
+
+    if (!decision.allowed) {
+      logRateLimitExceeded({
+        scopeType: scope.type,
+        bucket: "auth",
+        retryAfterSeconds: decision.retryAfterSeconds,
+      });
+      redirect(`${returnPath}?error=rate_limited`);
+    }
+  } catch (error) {
+    // redirect() throws internally in Next.js; do not swallow its redirect signal.
+    if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
+    console.error(JSON.stringify({
+      event: "rate_limit.unavailable",
+      scopeType: "ip",
+      bucket: "auth",
+      timestamp: new Date().toISOString(),
+    }));
+    redirect(`${returnPath}?error=rate_limit_unavailable`);
+  }
+}
 
 export async function signInAction(formData: FormData) {
   const parsed = credentialsSchema.safeParse({
@@ -15,6 +46,8 @@ export async function signInAction(formData: FormData) {
     password: formData.get("password"),
   });
   if (!parsed.success) redirect("/login?error=invalid_input");
+
+  await enforceAuthIpLimit("/login");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -33,6 +66,8 @@ export async function signUpAction(formData: FormData) {
     fullName: formData.get("fullName"),
   });
   if (!parsed.success) redirect("/signup?error=invalid_input");
+
+  await enforceAuthIpLimit("/signup");
 
   const supabase = await createClient();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;

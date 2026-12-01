@@ -41,7 +41,7 @@ export async function signUpAction(formData: FormData) {
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.fullName },
-      emailRedirectTo: appUrl ? `${appUrl.replace(/\\/$/, "")}/auth/callback` : undefined,
+      emailRedirectTo: appUrl ? `${appUrl.endsWith("/") ? appUrl.slice(0, -1) : appUrl}/auth/callback` : undefined,
     },
   });
 

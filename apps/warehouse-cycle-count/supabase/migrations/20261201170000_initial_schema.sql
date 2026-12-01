@@ -327,7 +327,7 @@ language sql
 stable
 security definer
 set search_path = warehouse, public
-as $
+as $$
   select exists (
     select 1
     from warehouse.user_warehouse_access a
@@ -337,7 +337,7 @@ as $
       and p.is_active = true
       and a.role = any(allowed_roles)
   )
-$;
+$$;
 
 revoke all on function warehouse.current_organization_id() from public;
 revoke all on function warehouse.has_warehouse_role(uuid, warehouse.app_role[]) from public;

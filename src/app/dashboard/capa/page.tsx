@@ -13,14 +13,14 @@ export default async function CapaPage({ searchParams }: { searchParams: Promise
 
   const [{ data: findings }, { data: members }, { data: capas, error }] = await Promise.all([
     supabase.from("audit_findings").select("id,finding_number,title,status").eq("organization_id", membership.organization_id).neq("status", "closed").order("created_at", { ascending: false }),
-    supabase.from("organization_members").select("user_id,role,profiles(full_name)").eq("organization_id", membership.organization_id).eq("status", "active"),
+    supabase.from("organization_members").select("user_id,role").eq("organization_id", membership.organization_id).eq("status", "active"),
     supabase.from("capa_actions").select("id,finding_id,responsible_user_id,reviewer_id,root_cause,correction,corrective_action,preventive_action,target_date,status,created_at,audit_findings(title,finding_number),capa_verifications(decision,verification_notes,verified_at)").eq("organization_id", membership.organization_id).order("created_at", { ascending: false }),
   ]);
   if (error) throw new Error("Unable to load CAPA records.");
   const params = await searchParams;
   const canCreate = ["owner","admin","manager","auditor"].includes(membership.role);
   const canReview = ["owner","admin","manager","reviewer"].includes(membership.role);
-  const nameFor = (id: string) => { const profile = members?.find((m) => m.user_id === id)?.profiles; return (Array.isArray(profile) ? profile[0]?.full_name : profile?.full_name) || "Workspace member"; };
+  const nameFor = (id: string) => `Workspace member ${id.slice(0, 8)}`;
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8">
@@ -31,8 +31,8 @@ export default async function CapaPage({ searchParams }: { searchParams: Promise
       {canCreate && <form action={createCapaAction} className="mb-8 grid gap-4 rounded-xl border border-[var(--line)] bg-white p-5 md:grid-cols-2">
         <div className="md:col-span-2"><h2 className="font-bold">Create CAPA assignment</h2><p className="mt-1 text-xs text-[var(--muted)]">Reviewer must be different from the assigned action owner.</p></div>
         <label className="text-sm font-medium">Finding<select required name="findingId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select finding</option>{findings?.map((f) => <option key={f.id} value={f.id}>{f.finding_number} — {f.title}</option>)}</select></label>
-        <label className="text-sm font-medium">Assigned owner<select required name="assigneeId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select owner</option>{members?.map((m) => <option key={m.user_id} value={m.user_id}>{(Array.isArray(m.profiles) ? m.profiles[0]?.full_name : m.profiles?.full_name) || m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
-        <label className="text-sm font-medium">Independent reviewer<select required name="reviewerId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select reviewer</option>{members?.filter((m) => ["owner","admin","manager","reviewer"].includes(m.role)).map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.[0]?.full_name || m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
+        <label className="text-sm font-medium">Assigned owner<select required name="assigneeId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select owner</option>{members?.map((m) => <option key={m.user_id} value={m.user_id}>{m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
+        <label className="text-sm font-medium">Independent reviewer<select required name="reviewerId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select reviewer</option>{members?.filter((m) => ["owner","admin","manager","reviewer"].includes(m.role)).map((m) => <option key={m.user_id} value={m.user_id}>{m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
         <label className="text-sm font-medium">Target date<input type="date" name="targetDate" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2" /></label>
         <button disabled={!findings?.length || !members || members.length < 2} className="rounded-lg bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-50 md:col-span-2">Create CAPA</button>
       </form>}

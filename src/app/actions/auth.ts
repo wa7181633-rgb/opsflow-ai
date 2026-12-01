@@ -14,7 +14,7 @@ const credentialsSchema = z.object({
   password: z.string().min(8).max(128),
 });
 
-async function enforceAuthIpLimit(returnPath: "/login" | "/signup") {
+async function checkAuthIpLimit(): Promise<"allowed" | "limited" | "unavailable"> {
   try {
     const scope = resolveIpScope(await headers());
     const decision = await enforceRateLimit(createAdminClient(), scope, "auth");
@@ -25,18 +25,17 @@ async function enforceAuthIpLimit(returnPath: "/login" | "/signup") {
         bucket: "auth",
         retryAfterSeconds: decision.retryAfterSeconds,
       });
-      redirect(`${returnPath}?error=rate_limited`);
+      return "limited";
     }
-  } catch (error) {
-    // redirect() throws internally in Next.js; do not swallow its redirect signal.
-    if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
+    return "allowed";
+  } catch {
     console.error(JSON.stringify({
       event: "rate_limit.unavailable",
       scopeType: "ip",
       bucket: "auth",
       timestamp: new Date().toISOString(),
     }));
-    redirect(`${returnPath}?error=rate_limit_unavailable`);
+    return "unavailable";
   }
 }
 
@@ -47,7 +46,9 @@ export async function signInAction(formData: FormData) {
   });
   if (!parsed.success) redirect("/login?error=invalid_input");
 
-  await enforceAuthIpLimit("/login");
+  const rateLimit = await checkAuthIpLimit();
+  if (rateLimit === "limited") redirect("/login?error=rate_limited");
+  if (rateLimit === "unavailable") redirect("/login?error=rate_limit_unavailable");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -67,7 +68,9 @@ export async function signUpAction(formData: FormData) {
   });
   if (!parsed.success) redirect("/signup?error=invalid_input");
 
-  await enforceAuthIpLimit("/signup");
+  const rateLimit = await checkAuthIpLimit();
+  if (rateLimit === "limited") redirect("/signup?error=rate_limited");
+  if (rateLimit === "unavailable") redirect("/signup?error=rate_limit_unavailable");
 
   const supabase = await createClient();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;

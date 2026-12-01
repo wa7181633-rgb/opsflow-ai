@@ -33,7 +33,7 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_now timestamptz := clock_timestamp();
+  v_now timestamptz;
   v_window_start timestamptz;
   v_count integer;
   v_oldest timestamptz;
@@ -83,6 +83,8 @@ begin
     hashtextextended(p_scope_type || ':' || p_scope_key || ':' || p_bucket, 0)
   );
 
+  -- Take the window timestamp after acquiring the lock, not before any wait.
+  v_now := clock_timestamp();
   v_window_start := v_now - make_interval(secs => p_window_seconds);
 
   select count(*)::integer, min(e.occurred_at)

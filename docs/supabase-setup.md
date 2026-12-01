@@ -15,6 +15,7 @@
 5. `202612010001_capa_workflow_commands.sql`
 6. `202612010002_restrict_audit_and_finding_updates.sql`
 7. `202612010003_member_profile_relation.sql`
+8. `202612010004_freeze_submitted_capa_content.sql`
 
 Open each migration file in GitHub, copy its complete SQL content, paste into Supabase SQL Editor, and run. Check the editor reports success before proceeding to the next migration.
 

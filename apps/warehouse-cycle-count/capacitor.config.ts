@@ -1,0 +1,1 @@
+import type { CapacitorConfig } from "@capacitor/cli"; const config:CapacitorConfig={appId:"com.opsflow.warehousecyclecount",appName:"Warehouse Cycle Count",webDir:"dist",plugins:{MLKitBarcodeScanning:{cameraFacing:"BACK",formats:["CODE_128","CODE_39","QR_CODE","EAN_13","EAN_8","ITF","PDF_417","UPC_A","UPC_E"]}}}; export default config;

@@ -19,17 +19,31 @@ async function enforceEntityApiLimit(
   table: "audit_findings" | "capa_actions",
   entityId: string,
 ) {
-  const { data: entity, error } = await supabase
-    .from(table)
-    .select("organization_id")
-    .eq("id", entityId)
-    .maybeSingle();
+  let organizationId: string | null = null;
 
-  if (error || !entity?.organization_id) redirect("/dashboard/capa?error=not_found");
+  if (table === "audit_findings") {
+    const { data, error } = await supabase
+      .from("audit_findings")
+      .select("organization_id")
+      .eq("id", entityId)
+      .maybeSingle();
+    if (error) redirect("/dashboard/capa?error=not_found");
+    organizationId = data?.organization_id ?? null;
+  } else {
+    const { data, error } = await supabase
+      .from("capa_actions")
+      .select("organization_id")
+      .eq("id", entityId)
+      .maybeSingle();
+    if (error) redirect("/dashboard/capa?error=not_found");
+    organizationId = data?.organization_id ?? null;
+  }
+
+  if (!organizationId) redirect("/dashboard/capa?error=not_found");
 
   // The entity's tenant is read through RLS, then membership is independently
   // verified. No organization identifier from FormData is trusted.
-  const scope = await resolveOrganizationScope(supabase, entity.organization_id);
+  const scope = await resolveOrganizationScope(supabase, organizationId);
   const decision = await enforceRateLimit(supabase, scope, "api");
 
   if (!decision.allowed) {

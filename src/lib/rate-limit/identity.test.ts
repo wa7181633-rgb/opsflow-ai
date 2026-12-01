@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { resolveOrganizationScope, RateLimitIdentityError } from "./identity";
+import { resolveIpScope, resolveOrganizationScope, RateLimitIdentityError } from "./identity";
 
 function createSupabaseMock(options: {
   userId?: string | null;
@@ -58,5 +58,22 @@ describe("resolveOrganizationScope", () => {
     await expect(resolveOrganizationScope(supabase as never)).rejects.toMatchObject({
       status: 401,
     });
+  });
+});
+
+
+describe("resolveIpScope", () => {
+  it("uses the configured trusted ingress header", () => {
+    expect(resolveIpScope(new Headers({ "x-real-ip": "203.0.113.10" }))).toEqual({
+      type: "ip",
+      ip: "203.0.113.10",
+    });
+  });
+
+  it("rejects missing or invalid trusted IP values", () => {
+    expect(() => resolveIpScope(new Headers())).toThrow(RateLimitIdentityError);
+    expect(() => resolveIpScope(new Headers({ "x-real-ip": "not-an-ip" }))).toThrow(
+      RateLimitIdentityError,
+    );
   });
 });

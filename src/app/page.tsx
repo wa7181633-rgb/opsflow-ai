@@ -1,4 +1,4 @@
-const capabilities = [
+import Link from "next/link";\n\nconst capabilities = [
   ["Audit findings", "Record findings, severity, ownership and due dates in one place."],
   ["Corrective actions", "Assign root-cause analysis and corrective action plans with clear accountability."],
   ["Evidence & verification", "Collect supporting evidence and route submissions to an independent reviewer."],
@@ -9,8 +9,8 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-8 md:px-10">
       <header className="flex items-center justify-between border-b border-[var(--line)] pb-5">
-        <a className="text-xl font-bold tracking-tight" href="/">OpsFlow <span className="text-[var(--brand)]">AI</span></a>
-        <a className="rounded-lg border border-[var(--line)] bg-white px-4 py-2 text-sm font-semibold" href="/login">Sign in</a>
+        <Link className="text-xl font-bold tracking-tight" href="/">OpsFlow <span className="text-[var(--brand)]">AI</span></Link>
+        <Link className="rounded-lg border border-[var(--line)] bg-white px-4 py-2 text-sm font-semibold" href="/login">Sign in</Link>
       </header>
 
       <section className="grid flex-1 items-center gap-12 py-20 md:grid-cols-[1.2fr_0.8fr]">
@@ -21,7 +21,7 @@ export default function HomePage() {
             OpsFlow AI helps growing teams assign corrective actions, collect evidence and verify closure with a clear accountability trail.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a className="rounded-lg bg-[var(--brand)] px-5 py-3 font-semibold text-white" href="/signup">Get started</a>
+            <Link className="rounded-lg bg-[var(--brand)] px-5 py-3 font-semibold text-white" href="/signup">Get started</Link>
             <a className="rounded-lg border border-[var(--line)] bg-white px-5 py-3 font-semibold" href="#workflow">Explore workflow</a>
           </div>
           <p className="mt-4 text-xs text-[var(--muted)]">Early access build · No certification or compliance outcome is guaranteed.</p>

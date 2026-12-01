@@ -1,0 +1,9 @@
+{
+  "name": "warehouse-cycle-count",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Bag-level warehouse barcode cycle count system",
+  "scripts": {
+    "test:schema": "node scripts/check-schema.mjs"
+  }
+}

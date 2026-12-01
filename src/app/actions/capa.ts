@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { enforceRateLimit } from "@/lib/rate-limit/service";
-import { resolveOrganizationScope } from "@/lib/rate-limit/identity";
+import { resolveOrganizationScope, type OrganizationIdentityClient } from "@/lib/rate-limit/identity";
 import { logRateLimitExceeded } from "@/lib/rate-limit/http";
 import { createCapaSchema, reviewCapaSchema, updateCapaSchema } from "@/lib/validation/capa";
 
@@ -43,7 +43,10 @@ async function enforceEntityApiLimit(
 
   // The entity's tenant is read through RLS, then membership is independently
   // verified. No organization identifier from FormData is trusted.
-  const scope = await resolveOrganizationScope(supabase, organizationId);
+  const scope = await resolveOrganizationScope(
+    supabase as unknown as OrganizationIdentityClient,
+    organizationId,
+  );
   const decision = await enforceRateLimit(supabase, scope, "api");
 
   if (!decision.allowed) {

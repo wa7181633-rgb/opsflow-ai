@@ -20,7 +20,7 @@ export default async function CapaPage({ searchParams }: { searchParams: Promise
   const params = await searchParams;
   const canCreate = ["owner","admin","manager","auditor"].includes(membership.role);
   const canReview = ["owner","admin","manager","reviewer"].includes(membership.role);
-  const nameFor = (id: string) => members?.find((m) => m.user_id === id)?.profiles?.[0]?.full_name || "Workspace member";
+  const nameFor = (id: string) => { const profile = members?.find((m) => m.user_id === id)?.profiles; return (Array.isArray(profile) ? profile[0]?.full_name : profile?.full_name) || "Workspace member"; };
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8">
@@ -31,7 +31,7 @@ export default async function CapaPage({ searchParams }: { searchParams: Promise
       {canCreate && <form action={createCapaAction} className="mb-8 grid gap-4 rounded-xl border border-[var(--line)] bg-white p-5 md:grid-cols-2">
         <div className="md:col-span-2"><h2 className="font-bold">Create CAPA assignment</h2><p className="mt-1 text-xs text-[var(--muted)]">Reviewer must be different from the assigned action owner.</p></div>
         <label className="text-sm font-medium">Finding<select required name="findingId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select finding</option>{findings?.map((f) => <option key={f.id} value={f.id}>{f.finding_number} — {f.title}</option>)}</select></label>
-        <label className="text-sm font-medium">Assigned owner<select required name="assigneeId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select owner</option>{members?.map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.[0]?.full_name || m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
+        <label className="text-sm font-medium">Assigned owner<select required name="assigneeId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select owner</option>{members?.map((m) => <option key={m.user_id} value={m.user_id}>{(Array.isArray(m.profiles) ? m.profiles[0]?.full_name : m.profiles?.full_name) || m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
         <label className="text-sm font-medium">Independent reviewer<select required name="reviewerId" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2"><option value="">Select reviewer</option>{members?.filter((m) => ["owner","admin","manager","reviewer"].includes(m.role)).map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.[0]?.full_name || m.user_id.slice(0,8)} ({m.role})</option>)}</select></label>
         <label className="text-sm font-medium">Target date<input type="date" name="targetDate" className="mt-1 w-full rounded-lg border border-[var(--line)] px-3 py-2" /></label>
         <button disabled={!findings?.length || !members || members.length < 2} className="rounded-lg bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-50 md:col-span-2">Create CAPA</button>

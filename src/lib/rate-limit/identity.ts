@@ -30,7 +30,7 @@ type MembershipQueryResult = {
 type MembershipQuery = {
   eq(column: string, value: string): MembershipQuery;
   limit(count: number): {
-    maybeSingle(): Promise<MembershipQueryResult>;
+    maybeSingle(): PromiseLike<MembershipQueryResult>;
   };
 };
 

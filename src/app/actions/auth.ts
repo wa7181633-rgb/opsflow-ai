@@ -16,7 +16,15 @@ const credentialsSchema = z.object({
 
 async function checkAuthIpLimit(): Promise<"allowed" | "limited" | "unavailable"> {
   try {
-    const scope = resolveIpScope(await headers());
+    const requestHeaders = await headers();
+    let scope;
+    try {
+      scope = resolveIpScope(requestHeaders);
+    } catch (error) {
+      // Local Next.js development may not sit behind an ingress proxy.
+      if (process.env.NODE_ENV !== "development") throw error;
+      scope = { type: "ip" as const, ip: "127.0.0.1" };
+    }
     const decision = await enforceRateLimit(createAdminClient(), scope, "auth");
 
     if (!decision.allowed) {

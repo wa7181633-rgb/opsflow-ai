@@ -17,7 +17,7 @@ const credentialsSchema = z.object({
 async function checkAuthIpLimit(): Promise<"allowed" | "limited" | "unavailable"> {
   try {
     const requestHeaders = await headers();
-    let scope;
+    let scope: ReturnType<typeof resolveIpScope>;
     try {
       scope = resolveIpScope(requestHeaders);
     } catch (error) {

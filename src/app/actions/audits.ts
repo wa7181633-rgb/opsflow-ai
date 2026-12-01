@@ -3,6 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/rate-limit/service";
+import { logRateLimitExceeded } from "@/lib/rate-limit/http";
 import { createAuditSchema, createFindingSchema } from "@/lib/validation/audit";
 
 async function requireWorkspace() {
@@ -32,6 +34,11 @@ export async function createAuditAction(formData: FormData) {
   if (!parsed.success) redirect("/dashboard/audits?error=invalid_input");
 
   const { supabase, user, organizationId } = await requireWorkspace();
+  const rateLimit = await enforceRateLimit(supabase, { type: "org", organizationId }, "api");
+  if (!rateLimit.allowed) {
+    logRateLimitExceeded({ scopeType: "org", bucket: "api", retryAfterSeconds: rateLimit.retryAfterSeconds });
+    redirect("/dashboard/audits?error=rate_limited");
+  }
   const auditNumber = `AUD-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 6).toUpperCase()}`;
   const { error } = await supabase.from("audits").insert({
     organization_id: organizationId,
@@ -59,6 +66,11 @@ export async function createFindingAction(formData: FormData) {
   if (!parsed.success) redirect("/dashboard/findings?error=invalid_input");
 
   const { supabase, user, organizationId } = await requireWorkspace();
+  const rateLimit = await enforceRateLimit(supabase, { type: "org", organizationId }, "api");
+  if (!rateLimit.allowed) {
+    logRateLimitExceeded({ scopeType: "org", bucket: "api", retryAfterSeconds: rateLimit.retryAfterSeconds });
+    redirect("/dashboard/findings?error=rate_limited");
+  }
   const findingNumber = `FND-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 6).toUpperCase()}`;
 
   // RLS and the composite FK independently verify the audit belongs to this workspace.

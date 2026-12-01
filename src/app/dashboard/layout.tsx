@@ -11,6 +11,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
             <Link href="/dashboard">Overview</Link>
             <Link href="/dashboard/audits">Audits</Link>
             <Link href="/dashboard/findings">Findings</Link>
+            <Link href="/dashboard/capa">CAPA</Link>
             <form action={signOutAction}><button className="text-[var(--muted)]">Sign out</button></form>
           </nav>
         </div>

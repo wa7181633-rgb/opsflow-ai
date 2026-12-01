@@ -49,7 +49,7 @@ describe("resolveOrganizationScope", () => {
 
     await expect(
       resolveOrganizationScope(supabase as never, "forged-org"),
-    ).rejects.toMatchObject<Partial<RateLimitIdentityError>>({ status: 403 });
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   it("rejects unauthenticated organization scope resolution", async () => {

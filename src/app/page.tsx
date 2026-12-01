@@ -1,4 +1,6 @@
-import Link from "next/link";\n\nconst capabilities = [
+import Link from "next/link";
+
+const capabilities = [
   ["Audit findings", "Record findings, severity, ownership and due dates in one place."],
   ["Corrective actions", "Assign root-cause analysis and corrective action plans with clear accountability."],
   ["Evidence & verification", "Collect supporting evidence and route submissions to an independent reviewer."],

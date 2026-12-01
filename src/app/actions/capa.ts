@@ -2,6 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/rate-limit/service";
+import { resolveOrganizationScope } from "@/lib/rate-limit/identity";
+import { logRateLimitExceeded } from "@/lib/rate-limit/http";
 import { createCapaSchema, reviewCapaSchema, updateCapaSchema } from "@/lib/validation/capa";
 
 async function requireUser() {
@@ -9,6 +12,34 @@ async function requireUser() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   return { supabase, user };
+}
+
+async function enforceEntityApiLimit(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  table: "audit_findings" | "capa_actions",
+  entityId: string,
+) {
+  const { data: entity, error } = await supabase
+    .from(table)
+    .select("organization_id")
+    .eq("id", entityId)
+    .maybeSingle();
+
+  if (error || !entity?.organization_id) redirect("/dashboard/capa?error=not_found");
+
+  // The entity's tenant is read through RLS, then membership is independently
+  // verified. No organization identifier from FormData is trusted.
+  const scope = await resolveOrganizationScope(supabase, entity.organization_id);
+  const decision = await enforceRateLimit(supabase, scope, "api");
+
+  if (!decision.allowed) {
+    logRateLimitExceeded({
+      scopeType: "org",
+      bucket: "api",
+      retryAfterSeconds: decision.retryAfterSeconds,
+    });
+    redirect("/dashboard/capa?error=rate_limited");
+  }
 }
 
 export async function createCapaAction(formData: FormData) {
@@ -21,6 +52,7 @@ export async function createCapaAction(formData: FormData) {
   if (!parsed.success) redirect("/dashboard/capa?error=invalid_input");
 
   const { supabase } = await requireUser();
+  await enforceEntityApiLimit(supabase, "audit_findings", parsed.data.findingId);
   const { error } = await supabase.rpc("create_capa_for_finding", {
     target_finding_id: parsed.data.findingId,
     assigned_user_id: parsed.data.assigneeId,
@@ -42,6 +74,7 @@ export async function updateCapaAction(formData: FormData) {
   if (!parsed.success) redirect("/dashboard/capa?error=invalid_input");
 
   const { supabase } = await requireUser();
+  await enforceEntityApiLimit(supabase, "capa_actions", parsed.data.capaId);
   const { error } = await supabase.from("capa_actions").update({
     root_cause: parsed.data.rootCause,
     correction: parsed.data.correction,
@@ -56,6 +89,7 @@ export async function submitCapaAction(formData: FormData) {
   const capaId = String(formData.get("capaId") || "");
   if (!/^[0-9a-f-]{36}$/i.test(capaId)) redirect("/dashboard/capa?error=invalid_input");
   const { supabase } = await requireUser();
+  await enforceEntityApiLimit(supabase, "capa_actions", capaId);
   const { error } = await supabase.rpc("submit_capa_action", { target_capa_id: capaId });
   if (error) redirect("/dashboard/capa?error=submit_failed");
   redirect("/dashboard/capa?submitted=1");
@@ -69,6 +103,7 @@ export async function reviewCapaAction(formData: FormData) {
   });
   if (!parsed.success) redirect("/dashboard/capa?error=invalid_input");
   const { supabase } = await requireUser();
+  await enforceEntityApiLimit(supabase, "capa_actions", parsed.data.capaId);
   const { error } = await supabase.rpc("review_capa_action", {
     target_capa_id: parsed.data.capaId,
     review_decision: parsed.data.decision,
